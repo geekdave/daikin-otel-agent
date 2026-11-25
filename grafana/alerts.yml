@@ -1,0 +1,31 @@
+{
+  "groups": [
+    {
+      "name": "daikin-telemetry",
+      "rules": [
+        {
+          "alert": "DaikinTelemetryStale",
+          "expr": "hvac_snapshot_fresh == 0",
+          "for": "6m",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Daikin telemetry is stale"
+          }
+        },
+        {
+          "alert": "DaikinTelemetryMissing",
+          "expr": "absent_over_time(hvac_collection_healthy{job=\"daikin-agent\"}[10m])",
+          "for": "5m",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Daikin telemetry is missing"
+          }
+        }
+      ]
+    }
+  ]
+}

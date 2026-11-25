@@ -1,0 +1,219 @@
+{
+  "rule_files": [
+    "alerts.yml"
+  ],
+  "evaluation_interval": "1m",
+  "tests": [
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "hvac_system_mode_code{job=\"daikin-agent\",instance=\"heat\"}",
+          "values": "1x20"
+        },
+        {
+          "series": "hvac_indoor_temperature_C{job=\"daikin-agent\",instance=\"heat\"}",
+          "values": "19x20"
+        },
+        {
+          "series": "hvac_setpoint_heat_C{job=\"daikin-agent\",instance=\"heat\"}",
+          "values": "20x20"
+        },
+        {
+          "series": "hvac_setpoint_cool_C{job=\"daikin-agent\",instance=\"heat\"}",
+          "values": "23x20"
+        },
+        {
+          "series": "hvac_system_mode_code{job=\"daikin-agent\",instance=\"cool\"}",
+          "values": "2x20"
+        },
+        {
+          "series": "hvac_indoor_temperature_C{job=\"daikin-agent\",instance=\"cool\"}",
+          "values": "24x20"
+        },
+        {
+          "series": "hvac_setpoint_heat_C{job=\"daikin-agent\",instance=\"cool\"}",
+          "values": "20x20"
+        },
+        {
+          "series": "hvac_setpoint_cool_C{job=\"daikin-agent\",instance=\"cool\"}",
+          "values": "23x20"
+        },
+        {
+          "series": "hvac_system_mode_code{job=\"daikin-agent\",instance=\"auto\"}",
+          "values": "3x20"
+        },
+        {
+          "series": "hvac_indoor_temperature_C{job=\"daikin-agent\",instance=\"auto\"}",
+          "values": "21x20"
+        },
+        {
+          "series": "hvac_setpoint_heat_C{job=\"daikin-agent\",instance=\"auto\"}",
+          "values": "20x20"
+        },
+        {
+          "series": "hvac_setpoint_cool_C{job=\"daikin-agent\",instance=\"auto\"}",
+          "values": "23x20"
+        },
+        {
+          "series": "hvac_system_mode_code{job=\"daikin-agent\",instance=\"off\"}",
+          "values": "0x20"
+        },
+        {
+          "series": "hvac_indoor_temperature_C{job=\"daikin-agent\",instance=\"off\"}",
+          "values": "22x20"
+        },
+        {
+          "series": "hvac_setpoint_heat_C{job=\"daikin-agent\",instance=\"off\"}",
+          "values": "20x20"
+        },
+        {
+          "series": "hvac_setpoint_cool_C{job=\"daikin-agent\",instance=\"off\"}",
+          "values": "23x20"
+        },
+        {
+          "series": "hvac_system_mode_code{job=\"daikin-agent\",instance=\"emergency\"}",
+          "values": "4x20"
+        },
+        {
+          "series": "hvac_indoor_temperature_C{job=\"daikin-agent\",instance=\"emergency\"}",
+          "values": "19x20"
+        },
+        {
+          "series": "hvac_setpoint_heat_C{job=\"daikin-agent\",instance=\"emergency\"}",
+          "values": "20x20"
+        },
+        {
+          "series": "hvac_setpoint_cool_C{job=\"daikin-agent\",instance=\"emergency\"}",
+          "values": "23x20"
+        },
+        {
+          "series": "hvac_system_mode_code{job=\"daikin-agent\",instance=\"autohot\"}",
+          "values": "3x20"
+        },
+        {
+          "series": "hvac_indoor_temperature_C{job=\"daikin-agent\",instance=\"autohot\"}",
+          "values": "25x20"
+        },
+        {
+          "series": "hvac_setpoint_heat_C{job=\"daikin-agent\",instance=\"autohot\"}",
+          "values": "20x20"
+        },
+        {
+          "series": "hvac_setpoint_cool_C{job=\"daikin-agent\",instance=\"autohot\"}",
+          "values": "23x20"
+        },
+        {
+          "series": "hvac_system_mode_code{job=\"daikin-agent\",instance=\"autocold\"}",
+          "values": "3x20"
+        },
+        {
+          "series": "hvac_indoor_temperature_C{job=\"daikin-agent\",instance=\"autocold\"}",
+          "values": "17x20"
+        },
+        {
+          "series": "hvac_setpoint_heat_C{job=\"daikin-agent\",instance=\"autocold\"}",
+          "values": "20x20"
+        },
+        {
+          "series": "hvac_setpoint_cool_C{job=\"daikin-agent\",instance=\"autocold\"}",
+          "values": "23x20"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "(((hvac_setpoint_heat_C{job=\"daikin-agent\"} and on(job,instance) ((hvac_system_mode_code{job=\"daikin-agent\"} == 1) or (hvac_system_mode_code{job=\"daikin-agent\"} == 4))) or (hvac_setpoint_cool_C{job=\"daikin-agent\"} and on(job,instance) (hvac_system_mode_code{job=\"daikin-agent\"} == 2)) or (((hvac_setpoint_cool_C{job=\"daikin-agent\"} and on(job,instance) (hvac_indoor_temperature_C{job=\"daikin-agent\"} > hvac_setpoint_cool_C{job=\"daikin-agent\"})) or (hvac_setpoint_heat_C{job=\"daikin-agent\"} and on(job,instance) (hvac_indoor_temperature_C{job=\"daikin-agent\"} < hvac_setpoint_heat_C{job=\"daikin-agent\"})) or (hvac_indoor_temperature_C{job=\"daikin-agent\"} and on(job,instance) ((hvac_indoor_temperature_C{job=\"daikin-agent\"} <= hvac_setpoint_cool_C{job=\"daikin-agent\"}) and on(job,instance) (hvac_indoor_temperature_C{job=\"daikin-agent\"} >= hvac_setpoint_heat_C{job=\"daikin-agent\"})))) and on(job,instance) (hvac_system_mode_code{job=\"daikin-agent\"} == 3)))) * 9/5 + 32",
+          "eval_time": "10m",
+          "exp_samples": [
+            {
+              "labels": "{instance=\"heat\", job=\"daikin-agent\"}",
+              "value": 68
+            },
+            {
+              "labels": "{instance=\"cool\", job=\"daikin-agent\"}",
+              "value": 73.4
+            },
+            {
+              "labels": "{instance=\"auto\", job=\"daikin-agent\"}",
+              "value": 69.8
+            },
+            {
+              "labels": "{instance=\"emergency\", job=\"daikin-agent\"}",
+              "value": 68
+            },
+            {
+              "labels": "{instance=\"autohot\", job=\"daikin-agent\"}",
+              "value": 73.4
+            },
+            {
+              "labels": "{instance=\"autocold\", job=\"daikin-agent\"}",
+              "value": 68
+            }
+          ]
+        },
+        {
+          "expr": "hvac_indoor_temperature_C{job=\"daikin-agent\"} * 9/5 + 32 and on(job,instance) (hvac_system_mode_code{job=\"daikin-agent\"} == 0)",
+          "eval_time": "10m",
+          "exp_samples": [
+            {
+              "labels": "{instance=\"off\", job=\"daikin-agent\"}",
+              "value": 71.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "hvac_snapshot_fresh{job=\"daikin-agent\",instance=\"a\"}",
+          "values": "0x20"
+        },
+        {
+          "series": "hvac_collection_healthy{job=\"daikin-agent\",instance=\"a\"}",
+          "values": "0x20"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "8m",
+          "alertname": "DaikinTelemetryStale",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "daikin-agent",
+                "instance": "a",
+                "severity": "warning"
+              },
+              "exp_annotations": {
+                "summary": "Daikin telemetry is stale"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "interval": "1m",
+      "input_series": [],
+      "alert_rule_test": [
+        {
+          "eval_time": "20m",
+          "alertname": "DaikinTelemetryMissing",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "daikin-agent",
+                "severity": "warning"
+              },
+              "exp_annotations": {
+                "summary": "Daikin telemetry is missing"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

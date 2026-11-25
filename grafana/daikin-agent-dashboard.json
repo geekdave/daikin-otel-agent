@@ -1,0 +1,528 @@
+{
+  "uid": "daikin-agent-portable",
+  "title": "Daikin Agent \u2014 portable",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": [
+    "daikin",
+    "opentelemetry"
+  ],
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "DS_PROMETHEUS",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {}
+      },
+      {
+        "name": "job",
+        "type": "query",
+        "datasource": "${DS_PROMETHEUS}",
+        "query": "label_values(hvac_indoor_temperature_C,job)",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "instance",
+        "type": "query",
+        "datasource": "${DS_PROMETHEUS}",
+        "query": "label_values(hvac_indoor_temperature_C{job=~\"$job\"},instance)",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Indoor temperature (F)",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} * 9/5 + 32",
+          "legendFormat": "actual {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "B",
+          "expr": "(((hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) ((hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 1) or (hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 4))) or (hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) (hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 2)) or (((hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} > hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"})) or (hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} < hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"})) or (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) ((hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} <= hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"}) and on(job,instance) (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} >= hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"})))) and on(job,instance) (hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 3)))) * 9/5 + 32",
+          "legendFormat": "desired {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "fahrenheit",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "description": "Actual remains visible in off mode. Desired is undefined in off mode; auto mode clips to the heat/cool deadband."
+    },
+    {
+      "id": 2,
+      "title": "Collection health",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_collection_healthy{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "healthy {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "B",
+          "expr": "hvac_snapshot_fresh{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "fresh {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Snapshot age",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_snapshot_age_seconds{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "age {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Current faults",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_fault_active{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "active {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "B",
+          "expr": "hvac_fault_count{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "count {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "C",
+          "expr": "hvac_fault_status_known{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "status known {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Fault history",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_fault_history_count{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "historical events {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Outdoor power",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_power_outdoor_watts{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "outdoor {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Speeds",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_fan_outdoor_rpm{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "fan RPM {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "rpm",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Airflow",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_airflow_blower_cfm{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "actual {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "B",
+          "expr": "hvac_airflow_requested_cfm{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "requested {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cfm",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "Outdoor temperatures",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_outdoor_coil_temperature_C{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "coil {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "B",
+          "expr": "hvac_outdoor_suction_temperature_C{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "suction {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "C",
+          "expr": "hvac_outdoor_discharge_temperature_C{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "discharge {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "D",
+          "expr": "hvac_outdoor_liquid_temperature_C{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "liquid {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "E",
+          "expr": "hvac_outdoor_defrost_sensor_temperature_C{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "defrost_sensor {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "Furnace heat / cool demand",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_heat_demand_requested_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "heat {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "B",
+          "expr": "hvac_heat_demand_actual_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "heat {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "C",
+          "expr": "hvac_cool_demand_requested_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "cool {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "D",
+          "expr": "hvac_cool_demand_actual_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "cool {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "title": "Controller / outdoor demand (raw)",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_control_heat_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "control_heat {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "B",
+          "expr": "hvac_control_cool_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "control_cool {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "C",
+          "expr": "hvac_outdoor_heat_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "outdoor_heat {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "D",
+          "expr": "hvac_outdoor_cool_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "outdoor_cool {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "title": "Humidity",
+      "type": "timeseries",
+      "datasource": "${DS_PROMETHEUS}",
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hvac_indoor_humidity_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "indoor {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "B",
+          "expr": "hvac_setpoint_humidify_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "humidify setpoint {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        },
+        {
+          "refId": "C",
+          "expr": "hvac_setpoint_dehumidify_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "dehumidify setpoint {{instance}}",
+          "datasource": "${DS_PROMETHEUS}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    }
+  ]
+}
