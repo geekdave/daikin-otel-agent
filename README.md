@@ -1,99 +1,182 @@
 # Daikin OTel Agent
 
-Read-only Daikin One/Skyport collector with OTLP and optional Prometheus export. Requires Go 1.27.4 or newer to build. The module path is `github.com/geekdave/daikin-otel-agent`. Container builds support Linux AMD64 and ARM64.
+[![CI](https://github.com/geekdave/daikin-otel-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/geekdave/daikin-otel-agent/actions/workflows/ci.yml) [![Go 1.27.4+](https://img.shields.io/badge/Go-1.27.4%2B-007D9C?logo=go&logoColor=white)](go.mod) [![Linux AMD64 and ARM64](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-2463A6?logo=docker&logoColor=white)](#docker-compose) [![License Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-357A43)](LICENSE)
 
-## Run
+**See what your heating and cooling system did while you weren't looking.**
 
-```sh
-cp .env.example .env
-chmod 600 .env
-# Edit .env locally with your device ID and credentials.
-# .env uses shell-compatible assignments; quote values containing special characters.
-set -a
-. ./.env
-set +a
-go run ./cmd/daikin-agent
-```
+Daikin OTel Agent turns readings from your Daikin One thermostat and connected equipment into a history you can explore in Grafana. When the house feels cold at breakfast, you can rewind to midnight and see which heat source ran, how much power the outdoor unit drew and when the blower slowed down.
 
-A nonempty `DAIKIN_AUTH_TOKEN` takes precedence over email/password or email/`DAIKIN_REFRESH_TOKEN`. Managed authentication refreshes expired/rejected tokens once; static tokens are never refreshed. Do not commit `.env`, raw device dumps, or credentials. Password whitespace is preserved.
+The agent runs on your own computer or server. It reads data from Daikin's Skyport cloud and sends it to your monitoring system using OpenTelemetry. **It's read-only.** Your thermostat stays in control.
 
-Configuration:
+[Dashboard tour](#dashboard-tour) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Docker](#docker-compose) · [Troubleshooting](#troubleshooting) · [Testing](#testing) · [Contributing](#contributing)
 
-| Variable | Default / meaning |
+## Dashboard tour
+
+### Your thermostat says “Heating.” Was it the heat pump or the gas furnace?
+
+![Indoor controller switches from heat pump to gas around 07:30 and back to heat pump around 18:30](docs/panels/heating.png)
+
+On this dual-fuel system, the heat pump ran overnight. Gas took over around **7:30 am** and handled most of the day. By **6:30 pm**, the heat pump was back. Check the thermostat before 7 am and again at bedtime and you could miss the whole switch.
+
+**Now check the outdoor unit for the same day.**
+
+![Outdoor unit reports STOP across the daytime gas heating period](docs/panels/outdoor.png)
+
+Line up the clocks. That long **STOP** overlaps the gas heating blocks above. Looking at the outdoor unit alone, you could easily mistake a series of furnace and fan cycles for eleven hours without heat.
+
+> The [included dashboard](grafana/daikin-agent-dashboard.json) pairs the **IFC Operating Mode Timeline** (indoor controller) with the **Outdoor Mode Timeline**. These examples show a dual-fuel home. “Gas Heating” is the dashboard label for auxiliary heat, which can use a different fuel on your system. Colors may vary between versions.
+
+### Why did the vents go quiet?
+
+![Outdoor unit switches from heating to defrost around 23:49 and resumes heating near 23:55](docs/panels/defrost.png)
+
+On another night, the outdoor unit spent about six minutes in **defrost**. Zoom in on 11:50 pm and you can follow the same event indoors.
+
+![Blower airflow falls from about 950 cubic feet per minute to zero and returns](docs/panels/airflow.png)
+
+Airflow dropped from roughly **950 cubic feet per minute to zero** for a few minutes. Did the whole system shut down?
+
+![Outdoor power dips to about 690 watts then peaks near 930 watts](docs/panels/power.png)
+
+The outdoor unit kept drawing power. It dipped to about **690 W**, climbed to **930 W**, then settled near **760 W** after midnight. That's the part you couldn't hear from the vent.
+
+### How much work went into holding 66°F?
+
+![Indoor temperature stays close to the 66°F target through December 11–14](docs/panels/comfort.png)
+
+Look at December 11–14. The room stayed within about a degree of the blue target line. Now look at the same days outside.
+
+![Outdoor power rises from a baseline near 800 watts to sustained stretches above 2 kilowatts with peaks approaching 5 kilowatts](docs/panels/week.png)
+
+The outdoor unit went from long stretches around **800 W** to hours above **2 kW**, with brief peaks near **5 kW**. You can pick out the busiest days even when the house felt much the same. This chart shows power at each reading. For energy use in kWh, you'd also need to account for how long each level lasted.
+
+## How it works
+
+| Step | What happens |
 | --- | --- |
-| `DAIKIN_BASE_URL`, `DAIKIN_DEVICE_ID` | Required |
-| `DAIKIN_AUTH_BASE_URL` | Same as API base URL |
-| `POLL_INTERVAL` | `3m`; minimum `2m` |
-| `MAX_SNAPSHOT_AGE` | Twice poll interval; must be at least one interval |
-| `DAIKIN_DISPLAY_UNITS` | `c`; accepts `f`/`fahrenheit` for console only |
-| `DAIKIN_DEVICE_MODEL`, `DAIKIN_LOCATION` | Optional resource attributes; location defaults to `home` |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc`; also `http`/`http/protobuf` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` (gRPC), `localhost:4318` (HTTP) |
-| `PROMETHEUS_ADDR` | Disabled; e.g. `127.0.0.1:9091` exposes `/metrics` |
+| **Read** | Every three minutes, the agent asks Skyport for a snapshot of one device. Available readings depend on your equipment. |
+| **Export** | Every 30 seconds, the agent sends the latest readings to an OpenTelemetry Collector. You can also enable a [Prometheus scrape endpoint](docs/reference.md#authentication-and-configuration). |
+| **Store** | The collector forwards metrics to your Prometheus-compatible database. This is where your history lives. |
+| **Explore** | Grafana queries that history so you can compare comfort, equipment activity and power over the same time window. |
 
-OTLP accepts host:port for local plaintext collectors or a full HTTP(S) URL, preserving any path. Daikin URLs require HTTPS (HTTP is allowed only on loopback for tests), without embedded credentials/query strings/fragments. Authenticated requests never follow redirects. Console flags: `-diagnostics`, `-show-old-faults`, `-show-settings`, `-version`.
+History starts when you begin collecting. Several points on a chart can come from the same Skyport snapshot, and a short event between polls can go unseen.
 
-## Telemetry semantics
+## Quick start
 
-The collector exports every 30 seconds and fetches every three minutes by default. Freshness means time since a successful **fetch**, not proof of the thermostat's physical measurement age. Failed polls preserve the last sample only until `MAX_SNAPSHOT_AGE`, then measurement gauges disappear. Health, last-success timestamp, and age remain available. `hvac.collection.healthy` becomes 0 immediately after a failed logical poll. Failed attempts and failed logical polls have separate counters.
-
-`hvac.fault.active` and `hvac.fault.count` describe current component codes; unavailable components are not assumed healthy. `hvac.fault.status.known` indicates a reported active fault or at least one component with both critical/minor statuses available. `hvac.fault.history.*` describes stored historical events. The console's recent-history section is not an active-alarm indicator.
-
-Actual outdoor RPM uses `ctOutdoorFanRPM`. Explicit outdoor coil/suction/discharge/liquid/defrost gauges have consistent Celsius units. The legacy outdoor-unit temperature alias retains its documented fallback; prefer explicit sensor names. IFC heat demand is furnace demand, not heat-pump demand.
-
-New controller/outdoor demand, compressor runtime, electrical current, and pressure metrics ending in `.raw` deliberately retain API values with **no inferred physical units**. Capability flags describe supported features, not proof of an installed accessory. Auxiliary-alarm raw fields are not verified condensate-pump status. Unavailable sentinels are omitted; ambiguous legacy temperature code 255 is conservatively treated as unavailable pending protocol confirmation.
-
-[Field catalog](docs/fields.md) · [API research](API_info.md) · [Acceptance criteria](docs/acceptance.md) · [Changelog](CHANGELOG.md) · [Security and privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
-
-Prometheus translates dots to underscores: `C` → `_C`, `%` → `_percent`, `W` → `_watts`, `min` → `_minutes`, `s` → `_seconds`; counters append `_total`. Tests verify dashboard metric names against real scrapes.
-
-## Dashboards and alerts
-
-Import `grafana/daikin-agent-dashboard.json` for a portable Daikin-only dashboard; choose a datasource and job/instance filters. Deploying the exporter does not update Grafana automatically.
-
-The actual indoor-temperature line stays visible in off mode. Desired temperature is undefined while off and follows the heat/cool deadband in auto. PromQL tests cover heat, cool, emergency heat, auto inside/outside the deadband, off, and multiple instances.
-
-`grafana/alerts.yml` contains example stale/missing telemetry rules for a Prometheus-compatible ruler. Install/configure them explicitly with your own notification routing; they do not install themselves.
-
-## Diagnose without exposing values
+**Want to try it without an account?** With Go 1.27.4 or newer, run this from the repository root to print a simulated heating snapshot in your terminal.
 
 ```sh
-go run ./cmd/daikin-inspect -input testdata/heat.json > schema.json
-go run ./cmd/daikin-inspect -input testdata/cool.json -baseline schema.json
-# Omit -input to fetch once using environment credentials.
+go run ./cmd/smoketest -input testdata/heat.json
 ```
 
-The inspector prints field names/types, never raw values. Fixtures are synthetic and contain no serials, credentials, or user identities. Replay a fixture with `go run ./cmd/smoketest -input testdata/heat.json`. The API returns about 1,578 fields on the sampled system, including six schedule parts per day; many belong to unsupported equipment or history.
+### Set up live monitoring
 
-## Development and release
+You'll need a Daikin One account, your thermostat's device ID and a working metrics pipeline. The steps below assume an OpenTelemetry Collector accepting OTLP over gRPC and forwarding metrics to a Prometheus data source you can query in Grafana.
 
 ```sh
-make acceptance          # fmt, vet, race tests, builds, module verification, vulnerabilities, fuzzing, PromQL
-make build VERSION=dev
-./dist/daikin-agent -version
+git clone https://github.com/geekdave/daikin-otel-agent.git
+cd daikin-otel-agent
+cp -n .env.example .env
+chmod 600 .env
 ```
 
-Docker is required for PromQL tests. CI runs acceptance and both architecture builds, uses pinned action commits, and has read-only permissions. Dependabot groups telemetry upgrades and checks Go, Docker, and action updates weekly.
+Open `.env` in your editor. Keep the quotes and replace these values.
+
+| Setting | What to enter |
+| --- | --- |
+| `DAIKIN_EMAIL` and `DAIKIN_PASSWORD` | Your Daikin One Home app login. [Token options](docs/reference.md#authentication-and-configuration) are also available. |
+| `DAIKIN_DEVICE_ID` | The `id` of your thermostat in the Skyport [devices response](API_info.md#L48-L59). The location has a separate ID. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | The address of your collector as seen by the agent. See the Docker examples below. |
+
+Keep `.env` private. Use an HTTPS endpoint when sending metrics across an untrusted network.
+
+Choose **one** way to run the agent, then [open Grafana](#open-grafana).
+
+### Docker Compose
+
+With Docker and Compose v2 installed, you can build and run the agent without installing Go. The [Compose example](compose.example.yml) builds a local Linux image for AMD64 or ARM64. It starts only the agent.
+
+**First, set the collector address in `.env`.** Inside the container, `localhost` points back to the agent.
+
+| Where your collector runs | Example value for `OTEL_EXPORTER_OTLP_ENDPOINT` |
+| --- | --- |
+| On your Mac or Windows host with [Docker Desktop](https://docs.docker.com/desktop/features/networking/) | `host.docker.internal:4317` |
+| In a service named `collector` on the same Docker network | `collector:4317` |
+| On another machine on your trusted home network | `192.168.1.50:4317` (replace with its address) |
+
+The collector must accept connections from the container. If it runs in another Compose project, connect both services to a shared network before using its service name.
 
 ```sh
-docker build \
-  --build-arg VERSION=dev --build-arg REVISION="$(git rev-parse HEAD)" \
-  --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  -t daikin-otel-agent:local .
+docker compose -f compose.example.yml up --build -d
+docker compose -f compose.example.yml logs -f daikin-agent
 ```
 
-Base images are digest-pinned and the runtime is nonroot/distroless. `compose.example.yml` shows configuration. The example Compose service builds `daikin-otel-agent:local` from source. Configure a collector reachable from the container and connect the service to its network before running `docker compose -f compose.example.yml up --build -d`. The default hostname `collector` is a placeholder for that existing collector. Publishing container images is a separate release step.
+Press **Ctrl+C** to leave the logs. The agent keeps running in the background. After editing `.env`, run the first command again. To stop and remove the container, run
 
-### Indoor controller state codes
+```sh
+docker compose -f compose.example.yml down
+```
 
-`hvac.ifc.operating.mode.code` uses 0 for unrecognized nonempty states, 1 for FAN HEAT, 2 for FAN, 3 for AUX HEAT, 4 for EMER HEAT, 5 for FAN COOL, and 6 for IDLE. Missing states are omitted. IDLE describes the indoor controller and can occur while the outdoor unit is defrosting or transitioning back to heating.
+The example pins gRPC, a three-minute poll interval and a six-minute freshness limit. Change those settings in the Compose file if you need different values.
 
-Dashboard state mappings should match the exporter version. Code 0 remains UNKNOWN; missing values are omitted.
+### Go
 
-## Privacy and support
+Use Go 1.27.4 or newer. If the collector runs on this computer, keep the default `localhost:4317`. Only source an `.env` file you trust.
 
-This is an independent project, unaffiliated with Daikin. Skyport behavior is based on observed API responses and may change; see the field catalog for unverified units. The collector reads device data and authenticates, but does not change thermostat settings. API research may describe write operations; the collector does not use them. Licensed under [Apache-2.0](LICENSE).
+```sh
+(
+  set -a
+  . ./.env
+  go run ./cmd/daikin-agent
+)
+```
 
-Telemetry includes `device.id`, optional device model, location, temperatures, settings, schedules, and away state. These can identify a household or reveal occupancy. Only export to collectors you trust. `/metrics` has no authentication or TLS; bind to loopback or a protected network and never expose it directly to the internet. Bare OTLP host:port endpoints use plaintext; use an `https://` endpoint for transport across untrusted networks.
+Leave the terminal open while collecting. Press **Ctrl+C** to stop.
 
-Do not post raw API responses, `.env` files, shell history, logs, or unreviewed dashboard screenshots in issues. Use the schema inspector and synthetic fixtures, and review even schema field names before sharing.
+### Open Grafana
+
+1. Go to **Dashboards → New → Import** and upload [daikin-agent-dashboard.json](grafana/daikin-agent-dashboard.json) from your checkout.
+2. Choose your Prometheus data source. Leave **job** and **instance** set to **All** initially.
+3. Check **Collection health**. A healthy reading of **1** means the latest poll succeeded. After a few polls, compare **Indoor temperature** with **Outdoor power** over the last hour.
+
+## Troubleshooting
+
+| What you see | What to check |
+| --- | --- |
+| Empty dashboard | Query `hvac_collection_healthy` in Grafana Explore. If you see data, check the dashboard filters. Otherwise check the agent logs, collector address and forwarding configuration. |
+| Collection health is **0** | The last poll failed. Check Skyport connectivity, the device ID and credentials. A nonempty `DAIKIN_AUTH_TOKEN` overrides your password. |
+| Charts freeze, then disappear | After a failed poll, the agent keeps the last readings for up to six minutes by default. Check **Snapshot age** for time since the last successful fetch. |
+| Some panels never show data | Check the [field catalog](docs/fields.md). Different equipment reports different sensors and operating modes. |
+
+For more detail, see the [configuration and diagnostics reference](docs/reference.md) and [example alerts](grafana/alerts.yml).
+
+## Testing
+
+Run these commands from the repository root with Go 1.27.4 or newer. The tests use synthetic data, so you can run them without a Daikin account or Grafana.
+
+| Command | What it checks |
+| --- | --- |
+| `go test ./...` | Runs the Go tests, including a check that the agent exports every metric the dashboard queries. |
+| `make check` | Checks formatting, runs `go vet`, tests with race detection and coverage, and verifies Go modules. |
+| `make promql` | Tests dashboard queries and alert rules against simulated readings. Requires Docker. |
+| `make acceptance` | Runs all of the above, builds the binaries, scans for known vulnerabilities and fuzzes the parser and normalizer. Requires Docker. |
+
+**Working on the dashboard?** Run `go test ./internal/telemetry -run Dashboard` to check both mode timelines and metric names, then `make promql` to check how queries behave across heating, cooling and off modes.
+
+The [CI badge](https://github.com/geekdave/daikin-otel-agent/actions/workflows/ci.yml) tracks the full workflow on `main`, including Linux builds for AMD64 and ARM64.
+
+## Privacy and security
+
+Device IDs, schedules and away status can reveal household routines. Send data only to systems you trust. Keep the optional `/metrics` endpoint private because it has no built-in authentication or TLS.
+
+See the [security policy](SECURITY.md) for private reporting and guidance on sharing diagnostics.
+
+## Contributing
+
+Seeing a mode or sensor the agent doesn't recognize? [Open an issue](https://github.com/geekdave/daikin-otel-agent/issues) describing what you expected and what you saw. Leave out credentials, device IDs, raw responses and household screenshots.
+
+[Contribution guide](CONTRIBUTING.md) · [Schema inspector](docs/reference.md#diagnose-without-exposing-values) · [Changelog](CHANGELOG.md)
+
+## License
+
+[Apache License 2.0](LICENSE). This independent project is unaffiliated with Daikin. Skyport behavior may change.
