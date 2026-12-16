@@ -1,6 +1,6 @@
 # Daikin OTel Agent
 
-[![CI](https://github.com/geekdave/daikin-otel-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/geekdave/daikin-otel-agent/actions/workflows/ci.yml) [![Go 1.27.4+](https://img.shields.io/badge/Go-1.27.4%2B-007D9C?logo=go&logoColor=white)](go.mod) [![Linux AMD64 and ARM64](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-2463A6?logo=docker&logoColor=white)](#docker-compose) [![License Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-357A43)](LICENSE)
+[![CI](https://github.com/geekdave/daikin-otel-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/geekdave/daikin-otel-agent/actions/workflows/ci.yml) [![Go 1.27.5+](https://img.shields.io/badge/Go-1.27.5%2B-007D9C?logo=go&logoColor=white)](go.mod) [![Linux AMD64 and ARM64](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-2463A6?logo=docker&logoColor=white)](#docker-compose) [![License Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-357A43)](LICENSE)
 
 **See what your heating and cooling system did while you weren't looking.**
 
@@ -63,7 +63,7 @@ History starts when you begin collecting. Several points on a chart can come fro
 
 ## Quick start
 
-**Want to try it without an account?** With Go 1.27.4 or newer, run this from the repository root to print a simulated heating snapshot in your terminal.
+**Want to try it without an account?** With Go 1.27.5 or newer, run this from the repository root to print a simulated heating snapshot in your terminal.
 
 ```sh
 go run ./cmd/smoketest -input testdata/heat.json
@@ -121,7 +121,7 @@ The example pins gRPC, a three-minute poll interval and a six-minute freshness l
 
 ### Go
 
-Use Go 1.27.4 or newer. If the collector runs on this computer, keep the default `localhost:4317`. Only source an `.env` file you trust.
+Use Go 1.27.5 or newer. If the collector runs on this computer, keep the default `localhost:4317`. Only source an `.env` file you trust.
 
 ```sh
 (
@@ -152,7 +152,7 @@ For more detail, see the [configuration and diagnostics reference](docs/referenc
 
 ## Testing
 
-Run these commands from the repository root with Go 1.27.4 or newer. The tests use synthetic data, so you can run them without a Daikin account or Grafana.
+Run these commands from the repository root with Go 1.27.5 or newer. The tests use synthetic data, so you can run them without a Daikin account or Grafana.
 
 | Command | What it checks |
 | --- | --- |
