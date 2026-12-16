@@ -1,5 +1,6 @@
 name: CI
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
@@ -32,3 +33,39 @@ jobs:
           go-version-file: go.mod
       - run: CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.arch }} go build -trimpath -o /tmp/daikin-agent ./cmd/daikin-agent
       - run: docker build --build-arg TARGETOS=linux --build-arg TARGETARCH=${{ matrix.arch }} --build-arg VERSION=ci .
+  publish:
+    name: Publish to Docker Hub
+    needs: [acceptance, architectures]
+    if: github.repository == 'geekdave/daikin-otel-agent' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: docker.io/geekdave/daikin-otel-agent
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Sign in to Docker Hub
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -z "$DOCKERHUB_TOKEN" ]]; then
+            echo "::error::Add DOCKERHUB_TOKEN to the repository Actions secrets before publishing."
+            exit 1
+          fi
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username geekdave --password-stdin
+      - name: Build and push both Linux architectures
+        run: |
+          docker buildx create --driver docker-container --use
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            --build-arg VERSION="sha-$GITHUB_SHA" \
+            --build-arg REVISION="$GITHUB_SHA" \
+            --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --tag "$IMAGE:sha-$GITHUB_SHA" --tag "$IMAGE:main" --tag "$IMAGE:latest" \
+            --push .
+      - name: Sign out
+        if: always()
+        run: docker logout
+      - name: Verify public multi-platform image
+        run: |
+          docker buildx imagetools inspect "$IMAGE:sha-$GITHUB_SHA" --raw |
+            jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | contains(["amd64","arm64"])'

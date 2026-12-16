@@ -13,4 +13,4 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make acceptance VERSION=${GITHUB_REF_NAME#v}
-# Publishing remains an explicit maintainer action after validation. No registry credentials are stored in CI.
+# Tag pushes validate releases. The CI workflow publishes main to Docker Hub.

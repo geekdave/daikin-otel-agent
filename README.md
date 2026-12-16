@@ -8,7 +8,7 @@ Daikin OTel Agent turns readings from your Daikin One thermostat and connected e
 
 The agent runs on your own computer or server. It reads data from Daikin's Skyport cloud and sends it to your monitoring system using OpenTelemetry. **It's read-only.** Your thermostat stays in control.
 
-[Dashboard tour](#dashboard-tour) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Docker](#docker-compose) · [Troubleshooting](#troubleshooting) · [Testing](#testing) · [Contributing](#contributing)
+[Dashboard tour](#dashboard-tour) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Docker](#docker-hub) · [Troubleshooting](#troubleshooting) · [Testing](#testing) · [Contributing](#contributing)
 
 ## Dashboard tour
 
@@ -91,6 +91,18 @@ Open `.env` in your editor. Keep the quotes and replace these values.
 Keep `.env` private. Use an HTTPS endpoint when sending metrics across an untrusted network.
 
 Choose **one** way to run the agent, then [open Grafana](#open-grafana).
+
+### Docker Hub
+
+After the tests and both architecture builds pass on `main`, GitHub Actions publishes [geekdave/daikin-otel-agent](https://hub.docker.com/r/geekdave/daikin-otel-agent) for Linux AMD64 and ARM64. The `main` and `latest` tags track the most recent successful publish. Pin `sha-<full-commit-hash>` for a specific build.
+
+To check the published version without connecting to your thermostat, run
+
+```sh
+docker run --rm --pull=always geekdave/daikin-otel-agent:latest -version
+```
+
+To use the published image with the Compose setup below, replace `image: daikin-otel-agent:local` with `image: geekdave/daikin-otel-agent:latest`, remove `build: .` and use `up --pull always -d` in place of `up --build -d`.
 
 ### Docker Compose
 

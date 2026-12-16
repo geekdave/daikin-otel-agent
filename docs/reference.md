@@ -71,7 +71,7 @@ docker build \
   -t daikin-otel-agent:local .
 ```
 
-Base images are digest-pinned and the runtime is nonroot/distroless. `compose.example.yml` shows configuration. The example Compose service builds `daikin-otel-agent:local` from source. Configure a collector reachable from the container and connect the service to its network before running `docker compose -f compose.example.yml up --build -d`. The default hostname `collector` is a placeholder for that existing collector. Publishing container images is a separate release step.
+Base images are digest-pinned and the runtime is nonroot/distroless. `compose.example.yml` shows configuration. The example Compose service builds `daikin-otel-agent:local` from source. Configure a collector reachable from the container and connect the service to its network before running `docker compose -f compose.example.yml up --build -d`. The default hostname `collector` is a placeholder for that existing collector. For automatic publication, create the public Docker Hub repository `geekdave/daikin-otel-agent` and save a Docker Hub read/write access token as the GitHub Actions repository secret `DOCKERHUB_TOKEN`. Push to `main` or run the CI workflow manually on `main`. Pull requests and release tags never publish. The publish job verifies that the commit tag is readable anonymously for both architectures.
 
 ### Indoor controller state codes
 
