@@ -1,528 +1,2282 @@
 {
-  "uid": "daikin-agent-portable",
-  "title": "Daikin Agent \u2014 portable",
-  "schemaVersion": 39,
-  "version": 1,
-  "tags": [
-    "daikin",
-    "opentelemetry"
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS_IMPORT",
+      "label": "Prometheus",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
   ],
-  "refresh": "30s",
-  "time": {
-    "from": "now-24h",
-    "to": "now"
-  },
-  "templating": {
+  "__elements": {},
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": ""
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "Stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "state-timeline",
+      "name": "State timeline",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    }
+  ],
+  "annotations": {
     "list": [
       {
-        "name": "DS_PROMETHEUS",
-        "type": "datasource",
-        "query": "prometheus",
-        "current": {}
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
       },
       {
-        "name": "job",
-        "type": "query",
-        "datasource": "${DS_PROMETHEUS}",
-        "query": "label_values(hvac_indoor_temperature_C,job)",
-        "includeAll": true,
-        "allValue": ".*",
-        "multi": true,
-        "current": {
-          "text": "All",
-          "value": "$__all"
-        }
-      },
-      {
-        "name": "instance",
-        "type": "query",
-        "datasource": "${DS_PROMETHEUS}",
-        "query": "label_values(hvac_indoor_temperature_C{job=~\"$job\"},instance)",
-        "includeAll": true,
-        "allValue": ".*",
-        "multi": true,
-        "current": {
-          "text": "All",
-          "value": "$__all"
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "enable": false,
+        "hide": false,
+        "iconColor": "red",
+        "name": "Defrost",
+        "target": {
+          "expr": "hvac_outdoor_mode_code{job=~\"$job\",instance=~\"$instance\"} == 3",
+          "interval": "",
+          "refId": "Anno"
         }
       }
     ]
   },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
   "panels": [
     {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Current indoor controller operating mode.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-GrYlRd"
+          },
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "index": 3,
+                  "text": "UNKNOWN"
+                },
+                "1": {
+                  "index": 2,
+                  "text": "Heat Pump Heating"
+                },
+                "2": {
+                  "index": 1,
+                  "text": "Fan Circulating"
+                },
+                "3": {
+                  "index": 0,
+                  "text": "Gas Heating"
+                },
+                "4": {
+                  "index": 4,
+                  "text": "Gas Heating (Override)"
+                },
+                "5": {
+                  "index": 5,
+                  "text": "Heat Pump Cooling"
+                },
+                "6": {
+                  "index": 6,
+                  "text": "Idle"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "noValue": "N/A",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "id": 27,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sort_desc(hvac_ifc_operating_mode_code{job=~\"$job\",instance=~\"$instance\"})",
+          "instant": true,
+          "legendFormat": "Mode {{instance}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Mode",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Current outdoor temperature in Fahrenheit.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "noValue": "N/A",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "fahrenheit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 6,
+        "y": 0
+      },
+      "id": 31,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sort_desc(hvac_outdoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} * 9/5 + 32)",
+          "instant": true,
+          "legendFormat": "Outdoor Temp {{instance}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Outdoor Temp",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Current indoor temperature in Fahrenheit.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "noValue": "N/A",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "fahrenheit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 9,
+        "y": 0
+      },
+      "id": 33,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sort_desc(hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} * 9/5 + 32)",
+          "instant": true,
+          "legendFormat": "Indoor Temp {{instance}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Indoor Temp",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Signed °F distance from the active setpoint. Heat/em-heat: indoor minus heat setpoint. Cool: indoor minus cool setpoint. Auto: distance outside the heat/cool deadband (0 when inside). No data only when the system is off.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "noValue": "N/A",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "fahrenheit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 12,
+        "y": 0
+      },
+      "id": 28,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sort_desc((hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} - on(job,instance) ((hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) ((hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 1) or (hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 4))) or (hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) (hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 2)) or (((hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} > hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"})) or (hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} < hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"})) or (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) ((hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} <= hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"}) and on(job,instance) (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} >= hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"})))) and on(job,instance) (hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 3)))) * 9/5)",
+          "instant": true,
+          "legendFormat": "Setpoint Delta {{instance}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Setpoint Delta",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Current furnace blower airflow in cubic feet per minute.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "noValue": "N/A",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "flowcfm"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 15,
+        "y": 0
+      },
+      "id": 29,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sort_desc(hvac_airflow_blower_cfm{job=~\"$job\",instance=~\"$instance\"})",
+          "instant": true,
+          "legendFormat": "Blower Fan {{instance}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Blower Fan",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Current outdoor-unit power in watts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "N/A",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "watt"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 18,
+        "y": 0
+      },
+      "id": 30,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sort_desc(hvac_power_outdoor_watts{job=~\"$job\",instance=~\"$instance\"})",
+          "instant": true,
+          "legendFormat": "HP Power {{instance}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "HP Power",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Outdoor air-quality index. N/A means the API did not supply a value.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "noValue": "N/A",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "string"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 21,
+        "y": 0
+      },
+      "id": 34,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sort_desc(hvac_air_quality_outdoor_index{job=~\"$job\",instance=~\"$instance\"})",
+          "instant": true,
+          "legendFormat": "AQI {{instance}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "AQI",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Orange shading: actual above the active setpoint. Blue shading: actual below the active setpoint. The actual line remains visible while off; auto mode uses the heat/cool deadband. Select one instance for paired setpoint shading.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 65,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "fahrenheit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "actual",
+              "scope": "series"
+            },
+            "properties": [
+              {
+                "id": "custom.fillBelowTo",
+                "value": "desired"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "dark-orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "desired",
+              "scope": "series"
+            },
+            "properties": [
+              {
+                "id": "custom.fillBelowTo",
+                "value": "actual"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 3
+      },
       "id": 1,
-      "title": "Indoor temperature (F)",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 12,
-        "h": 8
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
-          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} * 9/5 + 32",
-          "legendFormat": "actual {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "legendFormat": "actual",
+          "refId": "A"
         },
         {
-          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "(((hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) ((hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 1) or (hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 4))) or (hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) (hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 2)) or (((hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} > hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"})) or (hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} < hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"})) or (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} and on(job,instance) ((hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} <= hvac_setpoint_cool_C{job=~\"$job\",instance=~\"$instance\"}) and on(job,instance) (hvac_indoor_temperature_C{job=~\"$job\",instance=~\"$instance\"} >= hvac_setpoint_heat_C{job=~\"$job\",instance=~\"$instance\"})))) and on(job,instance) (hvac_system_mode_code{job=~\"$job\",instance=~\"$instance\"} == 3)))) * 9/5 + 32",
-          "legendFormat": "desired {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "legendFormat": "desired",
+          "refId": "B"
         }
       ],
+      "title": "Indoor Temperature (F)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "fieldConfig": {
         "defaults": {
-          "unit": "fahrenheit",
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
-            "lineWidth": 1,
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
             "fillOpacity": 0,
-            "spanNulls": false
-          }
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "watt"
         },
         "overrides": []
       },
-      "description": "Actual remains visible in off mode. Desired is undefined in off mode; auto mode clips to the heat/cool deadband."
-    },
-    {
-      "id": 2,
-      "title": "Collection health",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
       "gridPos": {
+        "h": 8,
+        "w": 12,
         "x": 12,
-        "y": 0,
-        "w": 12,
-        "h": 8
+        "y": 3
       },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "hvac_collection_healthy{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "healthy {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        },
-        {
-          "refId": "B",
-          "expr": "hvac_snapshot_fresh{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "fresh {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 3,
-      "title": "Snapshot age",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
-      "gridPos": {
-        "x": 0,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "hvac_snapshot_age_seconds{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "age {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 4,
-      "title": "Current faults",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
-      "gridPos": {
-        "x": 12,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "hvac_fault_active{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "active {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        },
-        {
-          "refId": "B",
-          "expr": "hvac_fault_count{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "count {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        },
-        {
-          "refId": "C",
-          "expr": "hvac_fault_status_known{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "status known {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 5,
-      "title": "Fault history",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
-      "gridPos": {
-        "x": 0,
-        "y": 16,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "hvac_fault_history_count{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "historical events {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
       "id": 6,
-      "title": "Outdoor power",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
-      "gridPos": {
-        "x": 12,
-        "y": 16,
-        "w": 12,
-        "h": 8
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
-          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "hvac_power_outdoor_watts{job=~\"$job\",instance=~\"$instance\"}",
           "legendFormat": "outdoor {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "refId": "A"
         }
       ],
+      "title": "Outdoor power",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "fieldConfig": {
         "defaults": {
-          "unit": "watt",
+          "color": {
+            "mode": "continuous-RdYlGr"
+          },
           "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
+            "axisPlacement": "auto",
+            "fillOpacity": 70,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineWidth": 0,
             "spanNulls": false
+          },
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "gray",
+                  "index": 3,
+                  "text": "UNKNOWN"
+                },
+                "1": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "Heat Pump Heating"
+                },
+                "2": {
+                  "color": "light-blue",
+                  "index": 1,
+                  "text": "Fan Circulating"
+                },
+                "3": {
+                  "color": "orange",
+                  "index": 0,
+                  "text": "Gas Heating"
+                },
+                "4": {
+                  "color": "dark-orange",
+                  "index": 4,
+                  "text": "Gas Heating (Override)"
+                },
+                "5": {
+                  "color": "blue",
+                  "index": 5,
+                  "text": "Heat Pump Cooling"
+                },
+                "6": {
+                  "color": "gray",
+                  "index": 6,
+                  "text": "Idle"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "noValue": "N/A",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "#6ED0E0",
+                "value": 3
+              },
+              {
+                "color": "blue",
+                "value": 5
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
           }
         },
         "overrides": []
-      }
-    },
-    {
-      "id": 7,
-      "title": "Speeds",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
+      },
       "gridPos": {
+        "h": 4,
+        "w": 12,
         "x": 0,
-        "y": 24,
-        "w": 12,
-        "h": 8
+        "y": 11
+      },
+      "id": 23,
+      "options": {
+        "alignValue": "left",
+        "annotations": {
+          "clustering": -1,
+          "multiLane": false
+        },
+        "legend": {
+          "displayMode": "list",
+          "overflow": "ellipsis",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "mergeValues": true,
+        "rowHeight": 0.9,
+        "showValue": "auto",
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "hvac_fan_outdoor_rpm{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "fan RPM {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_ifc_operating_mode_code{job=~\"$job\",instance=~\"$instance\"}",
+          "instant": false,
+          "legendFormat": "IFC {{instance}}",
+          "range": true,
+          "refId": "A"
         }
       ],
+      "title": "IFC Operating Mode Timeline",
+      "type": "state-timeline"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "fieldConfig": {
         "defaults": {
-          "unit": "rpm",
+          "color": {
+            "mode": "continuous-GrYlRd"
+          },
           "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
+            "axisPlacement": "auto",
+            "fillOpacity": 70,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineWidth": 0,
             "spanNulls": false
+          },
+          "mappings": [
+            {
+              "options": {
+                "1": {
+                  "color": "yellow",
+                  "text": "HEATING STARTUP"
+                },
+                "2": {
+                  "color": "green",
+                  "text": "HEATING"
+                },
+                "3": {
+                  "color": "red",
+                  "text": "DEFROST"
+                },
+                "4": {
+                  "color": "gray",
+                  "text": "STOP"
+                },
+                "5": {
+                  "color": "blue",
+                  "text": "COOLING"
+                },
+                "-1": {
+                  "color": "gray",
+                  "text": "UNKNOWN"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "noValue": "N/A",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
           }
         },
         "overrides": []
-      }
-    },
-    {
-      "id": 8,
-      "title": "Airflow",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
+      },
       "gridPos": {
-        "x": 12,
-        "y": 24,
+        "h": 4,
         "w": 12,
-        "h": 8
+        "x": 12,
+        "y": 11
+      },
+      "id": 22,
+      "options": {
+        "alignValue": "center",
+        "annotations": {
+          "clustering": -1,
+          "multiLane": false
+        },
+        "legend": {
+          "displayMode": "list",
+          "overflow": "ellipsis",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "mergeValues": true,
+        "rowHeight": 0.9,
+        "showValue": "always",
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "hvac_airflow_blower_cfm{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "actual {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        },
-        {
-          "refId": "B",
-          "expr": "hvac_airflow_requested_cfm{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "requested {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "hvac_outdoor_mode_code{job=~\"$job\",instance=~\"$instance\"}",
+          "instant": false,
+          "legendFormat": "Outdoor {{instance}}",
+          "range": true,
+          "refId": "A"
         }
       ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "cfm",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      }
+      "title": "Outdoor Mode Timeline",
+      "type": "state-timeline"
     },
     {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "fahrenheit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 15
+      },
       "id": 9,
-      "title": "Outdoor temperatures",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
-      "gridPos": {
-        "x": 0,
-        "y": 32,
-        "w": 12,
-        "h": 8
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "hvac_outdoor_coil_temperature_C{job=~\"$job\",instance=~\"$instance\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(hvac_outdoor_coil_temperature_C{job=~\"$job\",instance=~\"$instance\"}) * 9/5 + 32",
           "legendFormat": "coil {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "refId": "A"
         },
         {
-          "refId": "B",
-          "expr": "hvac_outdoor_suction_temperature_C{job=~\"$job\",instance=~\"$instance\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(hvac_outdoor_suction_temperature_C{job=~\"$job\",instance=~\"$instance\"}) * 9/5 + 32",
           "legendFormat": "suction {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "refId": "B"
         },
         {
-          "refId": "C",
-          "expr": "hvac_outdoor_discharge_temperature_C{job=~\"$job\",instance=~\"$instance\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(hvac_outdoor_discharge_temperature_C{job=~\"$job\",instance=~\"$instance\"}) * 9/5 + 32",
           "legendFormat": "discharge {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "refId": "C"
         },
         {
-          "refId": "D",
-          "expr": "hvac_outdoor_liquid_temperature_C{job=~\"$job\",instance=~\"$instance\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(hvac_outdoor_liquid_temperature_C{job=~\"$job\",instance=~\"$instance\"}) * 9/5 + 32",
           "legendFormat": "liquid {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "refId": "D"
         },
         {
-          "refId": "E",
-          "expr": "hvac_outdoor_defrost_sensor_temperature_C{job=~\"$job\",instance=~\"$instance\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(hvac_outdoor_defrost_sensor_temperature_C{job=~\"$job\",instance=~\"$instance\"}) * 9/5 + 32",
           "legendFormat": "defrost_sensor {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "refId": "E"
         }
       ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      }
+      "title": "Outdoor temperatures (F)",
+      "type": "timeseries"
     },
     {
-      "id": 10,
-      "title": "Furnace heat / cool demand",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
       "gridPos": {
+        "h": 8,
+        "w": 12,
         "x": 12,
-        "y": 32,
-        "w": 12,
-        "h": 8
+        "y": 15
       },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "hvac_heat_demand_requested_percent{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "heat {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        },
-        {
-          "refId": "B",
-          "expr": "hvac_heat_demand_actual_percent{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "heat {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        },
-        {
-          "refId": "C",
-          "expr": "hvac_cool_demand_requested_percent{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "cool {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        },
-        {
-          "refId": "D",
-          "expr": "hvac_cool_demand_actual_percent{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "cool {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 11,
-      "title": "Controller / outdoor demand (raw)",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
-      "gridPos": {
-        "x": 0,
-        "y": 40,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "hvac_control_heat_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "control_heat {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        },
-        {
-          "refId": "B",
-          "expr": "hvac_control_cool_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "control_cool {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        },
-        {
-          "refId": "C",
-          "expr": "hvac_outdoor_heat_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "outdoor_heat {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        },
-        {
-          "refId": "D",
-          "expr": "hvac_outdoor_cool_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
-          "legendFormat": "outdoor_cool {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
       "id": 12,
-      "title": "Humidity",
-      "type": "timeseries",
-      "datasource": "${DS_PROMETHEUS}",
-      "gridPos": {
-        "x": 12,
-        "y": 40,
-        "w": 12,
-        "h": 8
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
-          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "hvac_indoor_humidity_percent{job=~\"$job\",instance=~\"$instance\"}",
           "legendFormat": "indoor {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "refId": "A"
         },
         {
-          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "hvac_setpoint_humidify_percent{job=~\"$job\",instance=~\"$instance\"}",
           "legendFormat": "humidify setpoint {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "refId": "B"
         },
         {
-          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
           "expr": "hvac_setpoint_dehumidify_percent{job=~\"$job\",instance=~\"$instance\"}",
           "legendFormat": "dehumidify setpoint {{instance}}",
-          "datasource": "${DS_PROMETHEUS}"
+          "refId": "C"
         }
       ],
+      "title": "Humidity",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
-            "lineWidth": 1,
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
             "fillOpacity": 0,
-            "spanNulls": false
-          }
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "none"
         },
         "overrides": []
-      }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 23
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_control_heat_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "control_heat {{instance}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_control_cool_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "control_cool {{instance}}",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_outdoor_heat_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "outdoor_heat {{instance}}",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_outdoor_cool_demand_raw{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "outdoor_cool {{instance}}",
+          "refId": "D"
+        }
+      ],
+      "title": "Controller / outdoor demand (raw)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "cfm"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 23
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_airflow_blower_cfm{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "actual {{instance}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_airflow_requested_cfm{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "requested {{instance}}",
+          "refId": "B"
+        }
+      ],
+      "title": "Airflow",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 31
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_snapshot_age_seconds{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "age {{instance}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Snapshot age",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "rpm"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 31
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_fan_outdoor_rpm{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "fan RPM {{instance}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Speeds",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 39
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_fault_history_count{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "historical events {{instance}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Fault history",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 39
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_collection_healthy{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "healthy {{instance}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_snapshot_fresh{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "fresh {{instance}}",
+          "refId": "B"
+        }
+      ],
+      "title": "Collection health",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 47
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_heat_demand_requested_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "heat {{instance}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_heat_demand_actual_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "heat {{instance}}",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_cool_demand_requested_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "cool {{instance}}",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_cool_demand_actual_percent{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "cool {{instance}}",
+          "refId": "D"
+        }
+      ],
+      "title": "Furnace heat / cool demand",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 47
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_fault_active{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "active {{instance}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_fault_count{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "count {{instance}}",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "hvac_fault_status_known{job=~\"$job\",instance=~\"$instance\"}",
+          "legendFormat": "status known {{instance}}",
+          "refId": "C"
+        }
+      ],
+      "title": "Current faults",
+      "type": "timeseries"
     }
-  ]
+  ],
+  "preload": false,
+  "refresh": "30s",
+  "schemaVersion": 42,
+  "tags": [
+    "daikin",
+    "opentelemetry"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allowCustomValue": true,
+        "current": {
+          "text": "",
+          "value": "${DS_PROMETHEUS_IMPORT}",
+          "selected": true
+        },
+        "includeAll": false,
+        "name": "DS_PROMETHEUS",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "regex": "",
+        "type": "datasource"
+      },
+      {
+        "allValue": ".*",
+        "allowCustomValue": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "includeAll": true,
+        "multi": true,
+        "name": "job",
+        "options": [],
+        "query": "label_values(hvac_indoor_temperature_C,job)",
+        "refresh": 1,
+        "regex": "",
+        "regexApplyTo": "value",
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "allowCustomValue": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "includeAll": true,
+        "multi": true,
+        "name": "instance",
+        "options": [],
+        "query": "label_values(hvac_indoor_temperature_C{job=~\"$job\"},instance)",
+        "refresh": 1,
+        "regex": "",
+        "regexApplyTo": "value",
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "2h",
+      "1d"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Daikin Agent — portable",
+  "uid": "daikin-agent-portable",
+  "version": 1,
+  "weekStart": ""
 }

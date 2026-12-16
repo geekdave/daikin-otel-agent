@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -97,18 +98,51 @@ func TestDashboardStructure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var d map[string]any
+	var d struct {
+		Panels []struct {
+			Title, Type string
+			Datasource  struct{ UID string }
+			FieldConfig struct {
+				Defaults struct {
+					Custom struct{ LineWidth float64 }
+				}
+			}
+			Targets []struct{ Expr string }
+		}
+	}
 	if err = json.Unmarshal(b, &d); err != nil {
 		t.Fatal(err)
 	}
-	if regexp.MustCompile(`emvue_|rtl_433|grafanacloud-`).Match(b) {
+	if regexp.MustCompile(`(?i)emvue_|rtl_433|grafanacloud-|grafana[.]net`).Match(b) {
 		t.Fatal("external datasource dependencies in portable dashboard")
 	}
-	panels := d["panels"].([]any)
-	first := panels[0].(map[string]any)
-	custom := first["fieldConfig"].(map[string]any)["defaults"].(map[string]any)["custom"].(map[string]any)
-	if custom["lineWidth"].(float64) <= 0 {
-		t.Fatal("off-mode actual line invisible")
+	required := map[string]string{
+		"Indoor Temperature (F)":      "hvac_indoor_temperature_C",
+		"IFC Operating Mode Timeline": "hvac_ifc_operating_mode_code",
+		"Outdoor Mode Timeline":       "hvac_outdoor_mode_code",
+	}
+	for _, panel := range d.Panels {
+		if panel.Datasource.UID != "${DS_PROMETHEUS}" {
+			t.Errorf("%s must use the selected Prometheus datasource", panel.Title)
+		}
+		metric, ok := required[panel.Title]
+		if !ok {
+			continue
+		}
+		delete(required, panel.Title)
+		if len(panel.Targets) == 0 || !strings.Contains(panel.Targets[0].Expr, metric) {
+			t.Errorf("%s must query %s", panel.Title, metric)
+		}
+		if panel.Title == "Indoor Temperature (F)" {
+			if panel.FieldConfig.Defaults.Custom.LineWidth <= 0 {
+				t.Fatal("off-mode actual line invisible")
+			}
+		} else if panel.Type != "state-timeline" {
+			t.Errorf("%s must be a state timeline", panel.Title)
+		}
+	}
+	for title := range required {
+		t.Errorf("missing panel %s", title)
 	}
 	if regexp.MustCompile(`and on\(\)`).Match(b) {
 		t.Fatal("global filter matching in dashboard")
